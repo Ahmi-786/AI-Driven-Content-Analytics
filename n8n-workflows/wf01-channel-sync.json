@@ -1,0 +1,956 @@
+{
+    "id": "J5gxVVgojqT6E4Wd",
+    "name": "CreatorLens - WF01 Channel Sync",
+    "description": "Ingestion backbone. Webhook (per-channel, runId-tracked) + 12h schedule (all channels): YouTube channel stats, 50 recent videos, metric snapshots, top 100 comments for 10 newest videos. Upserts via PostgREST.",
+    "settings": {
+        "executionOrder": "v1",
+        "availableInMCP": true,
+        "binaryMode": "separate"
+    },
+    "connections": {
+        "Sync Webhook": {
+            "main": [
+                [
+                    {
+                        "node": "Normalize Sync Input",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Normalize Sync Input": {
+            "main": [
+                [
+                    {
+                        "node": "Mark Run Running",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Mark Run Running": {
+            "main": [
+                [
+                    {
+                        "node": "Fetch Channel Row",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Fetch Channel Row": {
+            "main": [
+                [
+                    {
+                        "node": "Webhook Channel Item",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Webhook Channel Item": {
+            "main": [
+                [
+                    {
+                        "node": "Loop Channels",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Has Run ID?": {
+            "main": [
+                [
+                    {
+                        "node": "Mark Run Succeeded",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "YT Channel Stats": {
+            "main": [
+                [
+                    {
+                        "node": "Update Channel Stats",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Sync Failed Guard",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Update Channel Stats": {
+            "main": [
+                [
+                    {
+                        "node": "YT Recent Uploads",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Sync Failed Guard",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "YT Recent Uploads": {
+            "main": [
+                [
+                    {
+                        "node": "YT Video Details",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Sync Failed Guard",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "YT Video Details": {
+            "main": [
+                [
+                    {
+                        "node": "Build Video Rows",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Sync Failed Guard",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Build Video Rows": {
+            "main": [
+                [
+                    {
+                        "node": "Has Videos?",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Has Videos?": {
+            "main": [
+                [
+                    {
+                        "node": "Upsert Videos",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Stamp Channel Done",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Upsert Videos": {
+            "main": [
+                [
+                    {
+                        "node": "Build Metric Rows",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Sync Failed Guard",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Build Metric Rows": {
+            "main": [
+                [
+                    {
+                        "node": "Insert Metric Snapshots",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Insert Metric Snapshots": {
+            "main": [
+                [
+                    {
+                        "node": "Recent Videos",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Sync Failed Guard",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Recent Videos": {
+            "main": [
+                [
+                    {
+                        "node": "Split Recent Videos",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Split Recent Videos": {
+            "main": [
+                [
+                    {
+                        "node": "YT Top Comments",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "YT Top Comments": {
+            "main": [
+                [
+                    {
+                        "node": "Build Comment Rows",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Build Comment Rows": {
+            "main": [
+                [
+                    {
+                        "node": "Upsert Comments",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Upsert Comments": {
+            "main": [
+                [
+                    {
+                        "node": "Stamp Channel Done",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Sync Failed Guard",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Stamp Channel Done": {
+            "main": [
+                [
+                    {
+                        "node": "Loop Channels",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Sync Failed Guard": {
+            "main": [
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Loop Channels",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Loop Channels": {
+            "main": [
+                [
+                    {
+                        "node": "Has Run ID?",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "YT Channel Stats",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Every 12 Hours": {
+            "main": [
+                [
+                    {
+                        "node": "Fetch All Channels",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Fetch All Channels": {
+            "main": [
+                [
+                    {
+                        "node": "Scheduled Channel Item",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Scheduled Channel Item": {
+            "main": [
+                [
+                    {
+                        "node": "Loop Channels",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "nodes": [
+        {
+            "parameters": {
+                "httpMethod": "POST",
+                "path": "channel-sync",
+                "authentication": "headerAuth",
+                "options": {}
+            },
+            "id": "463f2887-5a66-4b57-8b48-d6db6e680391",
+            "name": "Sync Webhook",
+            "type": "n8n-nodes-base.webhook",
+            "typeVersion": 2.1,
+            "position": [
+                0,
+                112
+            ],
+            "webhookId": "1c8a0fe8-e3c6-4f8c-8851-c72348f7ba8a"
+        },
+        {
+            "parameters": {
+                "mode": "raw",
+                "jsonOutput": "={{ { \"runId\": $json.body?.runId ?? $json.runId, \"channelId\": $json.body?.channelId ?? $json.channelId } }}",
+                "options": {}
+            },
+            "id": "1720cb8e-b516-46ec-ac5a-9d2fbd5d3af4",
+            "name": "Normalize Sync Input",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                224,
+                112
+            ]
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/agent_runs?id=eq.{{ $json.runId }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Prefer",
+                            "value": "return=representation"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"running\" } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "08816c43-cbd5-42a5-a590-a55c6b8d9af1",
+            "name": "Mark Run Running",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                448,
+                112
+            ]
+        },
+        {
+            "parameters": {
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/channels?id=eq.{{ $(\"Normalize Sync Input\").item.json.channelId }}&select=id,yt_channel_id",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "6ee039b1-c16e-403b-8656-3dd0f44a718d",
+            "name": "Fetch Channel Row",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                672,
+                112
+            ]
+        },
+        {
+            "parameters": {
+                "mode": "raw",
+                "jsonOutput": "={{ { \"channelDbId\": $json.id, \"ytChannelId\": $json.yt_channel_id, \"runId\": $(\"Normalize Sync Input\").item.json.runId } }}",
+                "options": {}
+            },
+            "id": "3f736dea-4bc5-4700-b954-b0dd5f736436",
+            "name": "Webhook Channel Item",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                880,
+                112
+            ]
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "options": {
+                        "caseSensitive": true,
+                        "leftValue": "",
+                        "typeValidation": "loose",
+                        "version": 2
+                    },
+                    "conditions": [
+                        {
+                            "leftValue": "={{ $json.runId }}",
+                            "operator": {
+                                "type": "string",
+                                "operation": "notEmpty"
+                            },
+                            "rightValue": ""
+                        }
+                    ],
+                    "combinator": "and"
+                },
+                "looseTypeValidation": true,
+                "options": {}
+            },
+            "id": "84642586-b3f5-4caa-9915-a171b3c93f29",
+            "name": "Has Run ID?",
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 2.3,
+            "position": [
+                1408,
+                608
+            ]
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/agent_runs?id=eq.{{ $json.runId }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"succeeded\", \"finished_at\": $now.toISO() } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "47fa962a-a674-4c4a-af50-fcceef628c5b",
+            "name": "Mark Run Succeeded",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                1632,
+                608
+            ]
+        },
+        {
+            "parameters": {
+                "url": "=https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&id={{ $json.ytChannelId }}",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpQueryAuth",
+                "options": {}
+            },
+            "id": "8736d9f6-9191-4cd7-9718-b92c7c2ae943",
+            "name": "YT Channel Stats",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                1408,
+                272
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/channels?id=eq.{{ $(\"Loop Channels\").first().json.channelDbId }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Prefer",
+                            "value": "return=representation"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"title\": $json.items[0].snippet.title, \"description\": ($json.items[0].snippet.description ?? \"\").slice(0, 1000), \"handle\": $json.items[0].snippet.customUrl ?? null, \"thumbnail_url\": $json.items[0].snippet.thumbnails?.medium?.url ?? null, \"subscriber_count\": Number($json.items[0].statistics.subscriberCount ?? 0), \"video_count\": Number($json.items[0].statistics.videoCount ?? 0), \"view_count\": Number($json.items[0].statistics.viewCount ?? 0), \"last_synced_at\": $now.toISO() } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "b096d0c8-cfbc-43db-b6a4-c9e14125c9cd",
+            "name": "Update Channel Stats",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                1632,
+                272
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "url": "=https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&playlistId={{ $(\"YT Channel Stats\").item.json.items[0].contentDetails.relatedPlaylists.uploads }}&maxResults=50",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpQueryAuth",
+                "options": {}
+            },
+            "id": "6222bdec-3763-4f40-ad4b-5f00fdb03680",
+            "name": "YT Recent Uploads",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                1840,
+                272
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "url": "=https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id={{ ($json.items ?? []).map(i => i.contentDetails.videoId).join(\",\") }}&maxResults=50",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpQueryAuth",
+                "options": {}
+            },
+            "id": "2bbc7775-c086-439e-9bad-9c8a21ecc658",
+            "name": "YT Video Details",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                2064,
+                272
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "jsCode": "const ch = $('Loop Channels').first().json;\nconst items = $input.first().json.items || [];\nfunction isoDur(d) { const m = /PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)S)?/.exec(d || ''); return m ? (Number(m[1] || 0) * 3600 + Number(m[2] || 0) * 60 + Number(m[3] || 0)) : null; }\nconst videoRows = items.map(v => ({\n  channel_id: ch.channelDbId,\n  yt_video_id: v.id,\n  title: v.snippet.title,\n  description: (v.snippet.description || '').slice(0, 2000),\n  thumbnail_url: (v.snippet.thumbnails && v.snippet.thumbnails.medium && v.snippet.thumbnails.medium.url) || null,\n  tags: (v.snippet.tags || []).slice(0, 30),\n  duration_seconds: isoDur(v.contentDetails && v.contentDetails.duration),\n  published_at: v.snippet.publishedAt\n}));\nconst stats = {};\nfor (const v of items) {\n  const views = Number((v.statistics && v.statistics.viewCount) || 0);\n  const likes = Number((v.statistics && v.statistics.likeCount) || 0);\n  const comments = Number((v.statistics && v.statistics.commentCount) || 0);\n  stats[v.id] = { views, likes, comments, engagement_rate: views > 0 ? Number(((likes + comments) / views).toFixed(6)) : null };\n}\nreturn [{ json: { videoRows, stats } }];"
+            },
+            "id": "ba9709c1-f6bd-46fe-8533-498b99bbcba9",
+            "name": "Build Video Rows",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                2288,
+                272
+            ]
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "options": {
+                        "caseSensitive": true,
+                        "leftValue": "",
+                        "typeValidation": "loose",
+                        "version": 2
+                    },
+                    "conditions": [
+                        {
+                            "leftValue": "={{ ($json.videoRows ?? []).length }}",
+                            "operator": {
+                                "type": "number",
+                                "operation": "gt"
+                            },
+                            "rightValue": 0
+                        }
+                    ],
+                    "combinator": "and"
+                },
+                "looseTypeValidation": true,
+                "options": {}
+            },
+            "id": "cbc138b1-f36d-424c-bfc1-9eed457aac2f",
+            "name": "Has Videos?",
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 2.3,
+            "position": [
+                2512,
+                272
+            ]
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/videos?on_conflict=channel_id,yt_video_id",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Prefer",
+                            "value": "resolution=merge-duplicates,return=representation"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ $json.videoRows }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "e7e6b4ee-a745-48c2-a2a2-3b26467c44c0",
+            "name": "Upsert Videos",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                2720,
+                208
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "jsCode": "const stats = $('Build Video Rows').first().json.stats;\nconst videos = $input.all().map(it => it.json);\nconst metricRows = videos.map(v => { const s = stats[v.yt_video_id] || {}; return { video_id: v.id, views: s.views ?? null, likes: s.likes ?? null, comments: s.comments ?? null, engagement_rate: s.engagement_rate ?? null }; });\nconst recentVideos = videos\n  .slice()\n  .sort((a, b) => new Date(b.published_at) - new Date(a.published_at))\n  .slice(0, 10)\n  .map(v => ({ dbId: v.id, ytId: v.yt_video_id }));\nreturn [{ json: { metricRows, recentVideos } }];"
+            },
+            "id": "4117f53c-d9ec-4485-a582-17bb9697eb34",
+            "name": "Build Metric Rows",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                2944,
+                208
+            ]
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/video_metrics",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ $json.metricRows }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "3be647fc-f3bd-46c6-b0c4-047f1824e287",
+            "name": "Insert Metric Snapshots",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                3168,
+                208
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "mode": "raw",
+                "jsonOutput": "={{ { \"recent\": $(\"Build Metric Rows\").item.json.recentVideos } }}",
+                "options": {}
+            },
+            "id": "b25e2b24-16b1-4a49-9a8d-dc7c1609ed28",
+            "name": "Recent Videos",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                3392,
+                208
+            ]
+        },
+        {
+            "parameters": {
+                "fieldToSplitOut": "recent",
+                "options": {}
+            },
+            "id": "403d7af9-83a4-4624-917f-2f39fef42001",
+            "name": "Split Recent Videos",
+            "type": "n8n-nodes-base.splitOut",
+            "typeVersion": 1,
+            "position": [
+                3600,
+                208
+            ]
+        },
+        {
+            "parameters": {
+                "url": "=https://www.googleapis.com/youtube/v3/commentThreads?part=snippet&videoId={{ $json.recent.ytId }}&maxResults=100&order=relevance&textFormat=plainText",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpQueryAuth",
+                "options": {}
+            },
+            "id": "2064ab80-bed0-4c7c-a807-bb7c6681ef85",
+            "name": "YT Top Comments",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                3824,
+                208
+            ],
+            "onError": "continueRegularOutput"
+        },
+        {
+            "parameters": {
+                "jsCode": "const map = {};\nfor (const v of $('Build Metric Rows').first().json.recentVideos) map[v.ytId] = v.dbId;\nconst commentRows = [];\nfor (const it of $input.all()) {\n  const threads = it.json.items || [];\n  for (const t of threads) {\n    const top = t.snippet && t.snippet.topLevelComment;\n    const c = top && top.snippet;\n    if (!c || !map[c.videoId]) continue;\n    commentRows.push({\n      video_id: map[c.videoId],\n      yt_comment_id: top.id,\n      author: (c.authorDisplayName || '').slice(0, 100),\n      text: ((c.textOriginal || c.textDisplay) || '').slice(0, 2000),\n      like_count: c.likeCount || 0,\n      published_at: c.publishedAt\n    });\n  }\n}\nreturn [{ json: { commentRows } }];"
+            },
+            "id": "27870350-87fc-4167-b675-50b8b2b63003",
+            "name": "Build Comment Rows",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                4048,
+                208
+            ]
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/comments?on_conflict=yt_comment_id",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Prefer",
+                            "value": "resolution=ignore-duplicates"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ $json.commentRows }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "d512f58b-ddd4-4e12-9a4f-61f4c1166c3a",
+            "name": "Upsert Comments",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                4272,
+                208
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "mode": "raw",
+                "jsonOutput": "={{ { \"runId\": $(\"Loop Channels\").first().json.runId ?? null, \"channelDbId\": $(\"Loop Channels\").first().json.channelDbId } }}",
+                "options": {}
+            },
+            "id": "301d8f59-ab7f-47b3-8fc3-245cd9c1acb9",
+            "name": "Stamp Channel Done",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                4480,
+                272
+            ]
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "options": {
+                        "caseSensitive": true,
+                        "leftValue": "",
+                        "typeValidation": "loose",
+                        "version": 2
+                    },
+                    "conditions": [
+                        {
+                            "leftValue": "={{ $(\"Loop Channels\").first().json.runId }}",
+                            "operator": {
+                                "type": "string",
+                                "operation": "notEmpty"
+                            },
+                            "rightValue": ""
+                        }
+                    ],
+                    "combinator": "and"
+                },
+                "looseTypeValidation": true,
+                "options": {}
+            },
+            "id": "93753478-207a-4b95-9ae0-5df51dec182c",
+            "name": "Sync Failed Guard",
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 2.3,
+            "position": [
+                2000,
+                704
+            ]
+        },
+        {
+            "parameters": {
+                "options": {}
+            },
+            "id": "53330f3f-6711-41dc-8257-74559468e74a",
+            "name": "Loop Channels",
+            "type": "n8n-nodes-base.splitInBatches",
+            "typeVersion": 3,
+            "position": [
+                1152,
+                272
+            ]
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/agent_runs?id=eq.{{ $(\"Loop Channels\").first().json.runId }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"failed\", \"finished_at\": $now.toISO(), \"error\": ($json.error?.message ?? $json.error ?? \"Channel sync failed\").toString().slice(0, 500) } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "b4dff7d6-ec87-4682-840b-735996d55a4d",
+            "name": "Mark Run Failed",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                2224,
+                768
+            ]
+        },
+        {
+            "parameters": {
+                "rule": {
+                    "interval": [
+                        {
+                            "field": "hours",
+                            "hoursInterval": 12
+                        }
+                    ]
+                }
+            },
+            "id": "8efb3bcf-78b7-4b98-9d13-456eaec82988",
+            "name": "Every 12 Hours",
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "typeVersion": 1.3,
+            "position": [
+                0,
+                432
+            ]
+        },
+        {
+            "parameters": {
+                "url": "https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/channels?select=id,yt_channel_id&order=created_at.asc",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "833fe7be-0a80-476e-aee4-81577b413322",
+            "name": "Fetch All Channels",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                448,
+                432
+            ]
+        },
+        {
+            "parameters": {
+                "mode": "raw",
+                "jsonOutput": "={{ { \"channelDbId\": $json.id, \"ytChannelId\": $json.yt_channel_id, \"runId\": null } }}",
+                "options": {}
+            },
+            "id": "2d6cc42a-b3a7-41dd-a90e-d7e4967b3cce",
+            "name": "Scheduled Channel Item",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                880,
+                432
+            ]
+        },
+        {
+            "parameters": {
+                "content": "## WF01 Channel Sync\nBackbone: YouTube stats -> channels/videos/video_metrics/comments upserts.\n\n### Credentials to attach\n1. Webhook: **CreatorLens Webhook Secret** (Header Auth, name `X-N8N-Secret`)\n2. Supabase HTTP nodes: **Supabase CreatorLens** (Supabase API, service role)\n3. YT nodes: **YouTube API Key** (Query Auth, param name `key`)",
+                "height": 200,
+                "width": 520,
+                "color": 4
+            },
+            "id": "1089fb52-89ab-450c-beac-6799f5df28a1",
+            "name": "Sticky Note 38706ccb",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                -112,
+                -400
+            ]
+        }
+    ],
+    "meta": {
+        "aiBuilderAssisted": true,
+        "builderVariant": "mcp"
+    }
+}

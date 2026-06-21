@@ -1,0 +1,476 @@
+{
+    "id": "l2EkQ1tjN7lfN2v8",
+    "name": "CreatorLens - WF02 Sentiment Agent",
+    "description": "Feature 5 - Sentiment Analysis. Webhook-triggered: fetches unanalyzed comments via Supabase RPC, Gemini batch-classifies sentiment, bulk-applies to comments and writes a sentiment_summaries rollup. Updates agent_runs status throughout.",
+    "settings": {
+        "executionOrder": "v1",
+        "availableInMCP": true,
+        "binaryMode": "separate"
+    },
+    "connections": {
+        "Sentiment Webhook": {
+            "main": [
+                [
+                    {
+                        "node": "Normalize Input",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Normalize Input": {
+            "main": [
+                [
+                    {
+                        "node": "Mark Run Running",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Mark Run Running": {
+            "main": [
+                [
+                    {
+                        "node": "Fetch Unanalyzed Comments",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Fetch Unanalyzed Comments": {
+            "main": [
+                [
+                    {
+                        "node": "Has Comments?",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Has Comments?": {
+            "main": [
+                [
+                    {
+                        "node": "Build Prompt",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Succeeded",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Build Prompt": {
+            "main": [
+                [
+                    {
+                        "node": "Gemini Classify Sentiment",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Gemini Classify Sentiment": {
+            "main": [
+                [
+                    {
+                        "node": "Parse Gemini Response",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Gemini Flash Lite": {
+            "ai_languageModel": [
+                [
+                    {
+                        "node": "Gemini Classify Sentiment",
+                        "type": "ai_languageModel",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Parse Gemini Response": {
+            "main": [
+                [
+                    {
+                        "node": "Apply Sentiments",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Apply Sentiments": {
+            "main": [
+                [
+                    {
+                        "node": "Save Sentiment Summary",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Save Sentiment Summary": {
+            "main": [
+                [
+                    {
+                        "node": "Mark Run Succeeded",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "nodes": [
+        {
+            "parameters": {
+                "httpMethod": "POST",
+                "path": "sentiment-agent",
+                "authentication": "headerAuth",
+                "options": {}
+            },
+            "id": "7ded71cb-01d7-4545-8f52-f5e7e4f5000c",
+            "name": "Sentiment Webhook",
+            "type": "n8n-nodes-base.webhook",
+            "typeVersion": 2.1,
+            "position": [
+                0,
+                304
+            ],
+            "webhookId": "0b0a98d1-d27d-4fb0-9353-98e0afebc920"
+        },
+        {
+            "parameters": {
+                "mode": "raw",
+                "jsonOutput": "={{ { \"runId\": $json.body?.runId ?? $json.runId, \"channelId\": $json.body?.channelId ?? $json.channelId, \"videoId\": $json.body?.videoId ?? $json.videoId ?? null } }}",
+                "options": {}
+            },
+            "id": "e6106fa9-7114-4a7c-aedd-df664d71faa2",
+            "name": "Normalize Input",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                224,
+                304
+            ]
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/agent_runs?id=eq.{{ $json.runId }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Prefer",
+                            "value": "return=representation"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"running\" } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "79bc66ca-5212-4d2c-bb33-8c69828a6193",
+            "name": "Mark Run Running",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                448,
+                304
+            ]
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/rpc/get_unanalyzed_comments",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"p_channel_id\": $(\"Normalize Input\").item.json.channelId, \"p_video_id\": $(\"Normalize Input\").item.json.videoId } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "9c400202-69d4-4a71-969e-3b4c0d42c428",
+            "name": "Fetch Unanalyzed Comments",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                672,
+                304
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/agent_runs?id=eq.{{ $(\"Normalize Input\").item.json.runId }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"failed\", \"finished_at\": $now.toISO(), \"error\": ($json.error?.message ?? $json.error ?? \"Agent failed\").toString().slice(0, 500) } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "824c0fec-e970-4e0b-a860-dc70957c9a09",
+            "name": "Mark Run Failed",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                912,
+                624
+            ]
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "options": {
+                        "caseSensitive": true,
+                        "leftValue": "",
+                        "typeValidation": "loose",
+                        "version": 2
+                    },
+                    "conditions": [
+                        {
+                            "leftValue": "={{ ($json.comments ?? []).length }}",
+                            "operator": {
+                                "type": "number",
+                                "operation": "gt"
+                            },
+                            "rightValue": 0
+                        }
+                    ],
+                    "combinator": "and"
+                },
+                "looseTypeValidation": true,
+                "options": {}
+            },
+            "id": "8ed729e4-2d68-4668-9b87-dddc8b2dc072",
+            "name": "Has Comments?",
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 2.3,
+            "position": [
+                880,
+                304
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "const comments = $input.first().json.comments;\nconst list = comments.map(c => `[${c.id}] (${c.like_count} likes, on \"${(c.video_title || '').slice(0, 60)}\") ${(c.text || '').replace(/\\s+/g, ' ')}`).join('\\n');\nconst prompt = `Classify the sentiment of each YouTube comment below. The id in [brackets] identifies each comment.\\n\\nReturn ONLY valid JSON (no markdown fences, no commentary) with this exact shape:\\n{\"sentiments\":[{\"id\":\"<uuid from brackets>\",\"sentiment\":\"positive|neutral|negative\",\"score\":<number -1 to 1>}],\"themes\":[\"recurring topics, max 6\"],\"pain_points\":[\"specific complaints, max 5\"],\"praised\":[\"specific things viewers loved, max 5\"],\"summary\":\"2-3 sentence overall audience mood summary\"}\\n\\nEvery comment id MUST appear exactly once in sentiments.\\n\\nComments:\\n${list}`;\nreturn [{ json: { prompt, count: comments.length } }];"
+            },
+            "id": "6e407170-03ab-4b12-9590-6a19d6a8d025",
+            "name": "Build Prompt",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                1104,
+                208
+            ]
+        },
+        {
+            "parameters": {
+                "promptType": "define",
+                "text": "={{ $json.prompt }}",
+                "messages": {
+                    "messageValues": [
+                        {
+                            "message": "You are a precise sentiment analysis engine for YouTube audience comments. You always respond with raw JSON only - no markdown fences, no extra text."
+                        }
+                    ]
+                },
+                "batching": {}
+            },
+            "id": "4f0e5a46-b77c-4717-9367-606ad0c6ca1d",
+            "name": "Gemini Classify Sentiment",
+            "type": "@n8n/n8n-nodes-langchain.chainLlm",
+            "typeVersion": 1.9,
+            "position": [
+                1264,
+                80
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "modelName": "models/gemini-3.1-flash-lite",
+                "options": {
+                    "maxOutputTokens": 8192,
+                    "temperature": 0.2
+                }
+            },
+            "id": "a78e27e1-7dbd-4794-9b7e-b551305b274d",
+            "name": "Gemini Flash Lite",
+            "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+            "typeVersion": 1.1,
+            "position": [
+                1280,
+                432
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "const raw = $input.first().json;\nlet text = raw.text ?? raw.output ?? raw.response ?? '';\nif (typeof text === 'object') text = JSON.stringify(text);\ntext = String(text).trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');\nlet parsed;\ntry { parsed = JSON.parse(text); } catch (e) { throw new Error('Gemini returned unparseable JSON: ' + text.slice(0, 300)); }\nif (parsed.output && !parsed.sentiments) parsed = parsed.output;\nconst allowed = new Set(['positive', 'neutral', 'negative']);\nconst sentiments = (parsed.sentiments || []).filter(s => s && s.id && allowed.has(s.sentiment)).map(s => ({ id: s.id, sentiment: s.sentiment, score: Math.max(-1, Math.min(1, Number(s.score) || 0)) }));\nif (!sentiments.length) throw new Error('No valid sentiment rows in model output');\nreturn [{ json: { sentiments, themes: parsed.themes || [], pain_points: parsed.pain_points || [], praised: parsed.praised || [], summary: parsed.summary || '' } }];"
+            },
+            "id": "1617df1f-49cf-42d5-ad73-a3abb7d00e14",
+            "name": "Parse Gemini Response",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                1552,
+                208
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/rpc/apply_comment_sentiments",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"p_channel_id\": $(\"Normalize Input\").item.json.channelId, \"p_video_id\": $(\"Normalize Input\").item.json.videoId, \"p_sentiments\": $json.sentiments } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "527f2277-5211-48bb-8e67-b2a05990c6c9",
+            "name": "Apply Sentiments",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                1760,
+                208
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/sentiment_summaries",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Prefer",
+                            "value": "return=representation"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"channel_id\": $(\"Normalize Input\").item.json.channelId, \"video_id\": $(\"Normalize Input\").item.json.videoId, \"result\": { \"distribution\": $json.distribution, \"themes\": $(\"Parse Gemini Response\").item.json.themes, \"pain_points\": $(\"Parse Gemini Response\").item.json.pain_points, \"praised\": $(\"Parse Gemini Response\").item.json.praised, \"summary\": $(\"Parse Gemini Response\").item.json.summary } } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "dbdef577-93b9-44d8-b400-16ccd054277a",
+            "name": "Save Sentiment Summary",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                1984,
+                208
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/agent_runs?id=eq.{{ $(\"Normalize Input\").item.json.runId }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"succeeded\", \"finished_at\": $now.toISO() } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "dc257be8-1b8d-4080-b63b-979e70727774",
+            "name": "Mark Run Succeeded",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                2208,
+                304
+            ]
+        },
+        {
+            "parameters": {
+                "content": "## Credentials to attach (in each node)\n1. Webhook: **CreatorLens Webhook Secret** - Header Auth, name `X-N8N-Secret`\n2. HTTP nodes: **Supabase CreatorLens** - Supabase API, host `https://ukaxegkcrgsxeizskrot.supabase.co` + service role key\n3. Gemini Flash Lite: **Gemini** - Google Gemini(PaLM) API key",
+                "height": 200,
+                "width": 520,
+                "color": 4
+            },
+            "id": "24d38bee-d0d6-40bd-a996-329587cf5e41",
+            "name": "Sticky Note 290f52bd",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                -48,
+                16
+            ]
+        }
+    ],
+    "meta": {
+        "aiBuilderAssisted": true,
+        "builderVariant": "mcp"
+    }
+}

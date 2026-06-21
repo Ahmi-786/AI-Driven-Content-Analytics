@@ -1,0 +1,422 @@
+{
+    "id": "mMmkpAQrJGXKnxOz",
+    "name": "CreatorLens - WF05 Script Agent",
+    "description": "Feature 4 - Automated Storytelling/Script. Builds a channel voice profile from synced titles, optionally pulls forecast context, Gemini writes titles, hook, retention-tactic outline and full script into scripts table.",
+    "settings": {
+        "executionOrder": "v1",
+        "availableInMCP": true,
+        "binaryMode": "separate"
+    },
+    "connections": {
+        "Script Webhook": {
+            "main": [
+                [
+                    {
+                        "node": "Normalize Input",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Normalize Input": {
+            "main": [
+                [
+                    {
+                        "node": "Mark Run Running",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Mark Run Running": {
+            "main": [
+                [
+                    {
+                        "node": "Get Channel Baselines",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Get Channel Baselines": {
+            "main": [
+                [
+                    {
+                        "node": "Get Forecast Context",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Get Forecast Context": {
+            "main": [
+                [
+                    {
+                        "node": "Build Script Prompt",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Build Script Prompt": {
+            "main": [
+                [
+                    {
+                        "node": "Gemini Write Script",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Gemini Write Script": {
+            "main": [
+                [
+                    {
+                        "node": "Parse Gemini Response",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Gemini Flash Lite": {
+            "ai_languageModel": [
+                [
+                    {
+                        "node": "Gemini Write Script",
+                        "type": "ai_languageModel",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Parse Gemini Response": {
+            "main": [
+                [
+                    {
+                        "node": "Save Script",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Save Script": {
+            "main": [
+                [
+                    {
+                        "node": "Mark Run Succeeded",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "nodes": [
+        {
+            "parameters": {
+                "httpMethod": "POST",
+                "path": "script-agent",
+                "authentication": "headerAuth",
+                "options": {}
+            },
+            "id": "1bd9e25e-8a0b-4d68-9b9d-626dacae1fa7",
+            "name": "Script Webhook",
+            "type": "n8n-nodes-base.webhook",
+            "typeVersion": 2.1,
+            "position": [
+                0,
+                304
+            ],
+            "webhookId": "83806a40-5753-4fc1-9ea8-99ad6dbdfe0f"
+        },
+        {
+            "parameters": {
+                "mode": "raw",
+                "jsonOutput": "={{ { \"runId\": $json.body?.runId ?? $json.runId, \"channelId\": $json.body?.channelId ?? $json.channelId, \"topic\": $json.body?.topic ?? $json.topic, \"forecastId\": $json.body?.forecastId ?? $json.forecastId ?? null } }}",
+                "options": {}
+            },
+            "id": "972de65b-8af1-47a1-a075-2955823b78a2",
+            "name": "Normalize Input",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                224,
+                304
+            ]
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/agent_runs?id=eq.{{ $json.runId }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Prefer",
+                            "value": "return=representation"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"running\" } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "186a796f-e0bc-4296-80bf-6f09501beed3",
+            "name": "Mark Run Running",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                448,
+                304
+            ]
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/rpc/get_channel_baselines",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"p_channel_id\": $(\"Normalize Input\").item.json.channelId } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "579dc5d2-2da0-4e6b-bf5d-9812fba8e646",
+            "name": "Get Channel Baselines",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                672,
+                304
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/agent_runs?id=eq.{{ $(\"Normalize Input\").item.json.runId }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"failed\", \"finished_at\": $now.toISO(), \"error\": ($json.error?.message ?? $json.error ?? \"Script agent failed\").toString().slice(0, 500) } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "1b092126-d9e7-4a83-bbdf-5dd619444ce7",
+            "name": "Mark Run Failed",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                1312,
+                640
+            ]
+        },
+        {
+            "parameters": {
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/forecasts?id=eq.{{ $(\"Normalize Input\").item.json.forecastId ?? \"00000000-0000-0000-0000-000000000000\" }}&select=topic,proposed_title,result",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "77e02905-41de-4b5c-a853-9ecd99f28515",
+            "name": "Get Forecast Context",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                880,
+                304
+            ],
+            "alwaysOutputData": true
+        },
+        {
+            "parameters": {
+                "jsCode": "const baselines = $('Get Channel Baselines').first().json;\nconst inp = $('Normalize Input').first().json;\nlet forecast = null;\ntry {\n  const f = $('Get Forecast Context').first();\n  if (f && f.json && f.json.result) forecast = { proposed_title: f.json.proposed_title, predicted_views: [f.json.result.predicted_views_low, f.json.result.predicted_views_high], recommendations: f.json.result.recommendations || [] };\n} catch (e) { forecast = null; }\nif (!baselines || !baselines.channel) throw new Error('Channel has no synced data - run a channel sync first');\nconst voice = { channel_title: baselines.channel.title, niche: baselines.channel.niche, recent_titles: baselines.recent_titles || [], top_videos: (baselines.top_videos || []).map(v => v.title) };\nconst prompt = `You are a YouTube scriptwriter who writes in THIS channel's established voice.\\n\\nCHANNEL VOICE PROFILE (infer tone/style from these real titles)\\n${JSON.stringify(voice)}\\n\\nVIDEO TOPIC: ${inp.topic}\\n\\nFORECAST CONTEXT (may be null)\\n${JSON.stringify(forecast)}\\n\\nWrite a complete video script package optimized for retention.\\n\\nReturn ONLY valid JSON (no markdown fences):\\n{\"titles\":[\"5 alternative titles, click-worthy but honest\"],\"hook\":\"first 15 seconds, word for word\",\"cold_open\":\"30-second cold open description\",\"outline\":[{\"beat\":\"section name + what happens\",\"retention_tactic\":\"specific tactic used here\"}],\"cta\":\"natural call to action\",\"full_script\":\"complete 800-1200 word script with [VISUAL] cues\"}`;\nreturn [{ json: { prompt } }];"
+            },
+            "id": "fc58622b-ae5e-494d-8225-0e7434234e1b",
+            "name": "Build Script Prompt",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                1104,
+                304
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "promptType": "define",
+                "text": "={{ $json.prompt }}",
+                "messages": {
+                    "messageValues": [
+                        {
+                            "message": "You are an expert YouTube scriptwriter. You always respond with raw JSON only - no markdown fences, no extra text."
+                        }
+                    ]
+                },
+                "batching": {}
+            },
+            "id": "d1ab799e-f08d-4c43-a4f6-965f87ba927d",
+            "name": "Gemini Write Script",
+            "type": "@n8n/n8n-nodes-langchain.chainLlm",
+            "typeVersion": 1.9,
+            "position": [
+                1328,
+                304
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "modelName": "models/gemini-3.1-flash-lite",
+                "options": {
+                    "maxOutputTokens": 8192,
+                    "temperature": 0.7
+                }
+            },
+            "id": "6282e86e-d4bb-4413-be14-fec4ea48ed9e",
+            "name": "Gemini Flash Lite",
+            "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+            "typeVersion": 1.1,
+            "position": [
+                1280,
+                528
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "const raw = $input.first().json;\nlet text = raw.text ?? raw.output ?? raw.response ?? '';\nif (typeof text === 'object') text = JSON.stringify(text);\ntext = String(text).trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');\nlet parsed;\ntry { parsed = JSON.parse(text); } catch (e) { throw new Error('Gemini returned unparseable JSON: ' + text.slice(0, 300)); }\nif (parsed.output && !parsed.full_script) parsed = parsed.output;\nif (!parsed.full_script || !Array.isArray(parsed.titles)) throw new Error('Model output missing full_script or titles');\nreturn [{ json: { titles: parsed.titles, hook: parsed.hook || '', cold_open: parsed.cold_open || '', outline: parsed.outline || [], cta: parsed.cta || '', full_script: parsed.full_script } }];"
+            },
+            "id": "e34c96d8-e051-4807-820f-b31fa8261d41",
+            "name": "Parse Gemini Response",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                1552,
+                304
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/scripts",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Prefer",
+                            "value": "return=representation"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"channel_id\": $(\"Normalize Input\").item.json.channelId, \"forecast_id\": $(\"Normalize Input\").item.json.forecastId, \"topic\": $(\"Normalize Input\").item.json.topic, \"result\": $json } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "c40b2769-0c59-4178-bd10-65dc6095c86e",
+            "name": "Save Script",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                1760,
+                304
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/agent_runs?id=eq.{{ $(\"Normalize Input\").item.json.runId }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"succeeded\", \"finished_at\": $now.toISO() } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "e6987b0e-d1c2-48b4-b00e-5f218889e5c6",
+            "name": "Mark Run Succeeded",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                1984,
+                304
+            ]
+        },
+        {
+            "parameters": {
+                "content": "## WF05 Script Agent\nChannel voice profile (recent titles via baselines RPC) + topic + optional forecast context -> Gemini writes titles, hook, beat outline with retention tactics, full script.\n\n### Credentials still to attach\n1. Webhook: **CreatorLens Webhook Secret** (Header Auth, `X-N8N-Secret`)\n(Supabase + Gemini already wired)",
+                "height": 200,
+                "width": 520,
+                "color": 4
+            },
+            "id": "b9031c98-3cd6-4bee-8f05-441f4cec5d8e",
+            "name": "Sticky Note b233b6aa",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                -96,
+                16
+            ]
+        }
+    ],
+    "meta": {
+        "aiBuilderAssisted": true,
+        "builderVariant": "mcp"
+    }
+}

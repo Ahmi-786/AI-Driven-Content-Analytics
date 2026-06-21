@@ -1,0 +1,401 @@
+{
+    "id": "93wjxhgHNmcKOOzN",
+    "name": "CreatorLens - WF06 Thumbnail Agent",
+    "description": "Feature 6 - Thumbnail A/B Test Simulation. Pulls both variant URLs from thumbnail_tests, Gemini vision simulates 5 audience personas voting with CTR estimates and improvement notes, writes winner back to the row.",
+    "settings": {
+        "executionOrder": "v1",
+        "availableInMCP": true,
+        "binaryMode": "separate"
+    },
+    "connections": {
+        "Thumbnail Webhook": {
+            "main": [
+                [
+                    {
+                        "node": "Normalize Input",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Normalize Input": {
+            "main": [
+                [
+                    {
+                        "node": "Mark Run Running",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Mark Run Running": {
+            "main": [
+                [
+                    {
+                        "node": "Get Test Row",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Get Test Row": {
+            "main": [
+                [
+                    {
+                        "node": "Gemini Vision A/B Vote",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Mark Run Failed": {
+            "main": [
+                [
+                    {
+                        "node": "Fail Test Row",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Gemini Vision A/B Vote": {
+            "main": [
+                [
+                    {
+                        "node": "Parse Gemini Response",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Gemini Flash Lite": {
+            "ai_languageModel": [
+                [
+                    {
+                        "node": "Gemini Vision A/B Vote",
+                        "type": "ai_languageModel",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Parse Gemini Response": {
+            "main": [
+                [
+                    {
+                        "node": "Update Test Row",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Update Test Row": {
+            "main": [
+                [
+                    {
+                        "node": "Mark Run Succeeded",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "nodes": [
+        {
+            "parameters": {
+                "httpMethod": "POST",
+                "path": "thumbnail-agent",
+                "authentication": "headerAuth",
+                "options": {}
+            },
+            "id": "1e70ea7a-10a9-4541-942b-ca01e1703840",
+            "name": "Thumbnail Webhook",
+            "type": "n8n-nodes-base.webhook",
+            "typeVersion": 2.1,
+            "position": [
+                0,
+                304
+            ],
+            "webhookId": "5f12e7e1-b766-460c-ad26-24a61024fa11"
+        },
+        {
+            "parameters": {
+                "mode": "raw",
+                "jsonOutput": "={{ { \"runId\": $json.body?.runId ?? $json.runId, \"channelId\": $json.body?.channelId ?? $json.channelId, \"testId\": $json.body?.testId ?? $json.testId } }}",
+                "options": {}
+            },
+            "id": "d9229c04-9941-43e4-be5d-9a56e343add2",
+            "name": "Normalize Input",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                224,
+                304
+            ]
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/agent_runs?id=eq.{{ $json.runId }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Prefer",
+                            "value": "return=representation"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"running\" } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "7357dc05-1bf9-461f-8d50-625314840584",
+            "name": "Mark Run Running",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                448,
+                304
+            ]
+        },
+        {
+            "parameters": {
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/thumbnail_tests?id=eq.{{ $(\"Normalize Input\").item.json.testId }}&select=id,title,variant_a_url,variant_b_url",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "8b76f43c-6532-4cfa-825a-a1ffa2b6860b",
+            "name": "Get Test Row",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                672,
+                304
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/agent_runs?id=eq.{{ $(\"Normalize Input\").item.json.runId }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"failed\", \"finished_at\": $now.toISO(), \"error\": ($json.error?.message ?? $json.error ?? \"Thumbnail agent failed\").toString().slice(0, 500) } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "1eec5eeb-6832-4d8c-99e4-d06d6d9b38f5",
+            "name": "Mark Run Failed",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                1104,
+                640
+            ]
+        },
+        {
+            "parameters": {
+                "promptType": "define",
+                "text": "=The video title is: \"{{ $json.title }}\".\nThe FIRST image is Variant A, the SECOND image is Variant B.\n\nSimulate 5 distinct YouTube viewer personas browsing their home feed: (1) casual scroller on mobile, (2) niche enthusiast, (3) brand-new visitor who never saw this channel, (4) returning subscriber, (5) search-driven viewer comparing results. For each persona, decide which thumbnail they would click and why.\n\nThen estimate a realistic CTR percentage for each variant (typical YouTube CTR is 2-10%) and give concrete improvement suggestions.\n\nReturn ONLY valid JSON (no markdown fences):\n{\"winner\":\"A|B\",\"ctr_estimate_a\":<number>,\"ctr_estimate_b\":<number>,\"persona_votes\":[{\"persona\":\"...\",\"vote\":\"A|B\",\"reason\":\"...\"}],\"reasoning\":\"3-4 sentence verdict\",\"improvements\":[\"specific fixes for the losing variant\",\"...\"]}",
+                "messages": {
+                    "messageValues": [
+                        {
+                            "message": "You are a YouTube thumbnail CTR expert with deep knowledge of visual saliency, faces, contrast and text legibility. You always respond with raw JSON only - no markdown fences, no extra text."
+                        },
+                        {
+                            "type": "HumanMessagePromptTemplate",
+                            "messageType": "imageUrl",
+                            "imageUrl": "={{ $json.variant_a_url }}",
+                            "imageDetail": "high"
+                        },
+                        {
+                            "type": "HumanMessagePromptTemplate",
+                            "messageType": "imageUrl",
+                            "imageUrl": "={{ $json.variant_b_url }}",
+                            "imageDetail": "high"
+                        }
+                    ]
+                },
+                "batching": {}
+            },
+            "id": "1efbe96a-524c-4a6f-ab28-8cd60c55c49d",
+            "name": "Gemini Vision A/B Vote",
+            "type": "@n8n/n8n-nodes-langchain.chainLlm",
+            "typeVersion": 1.9,
+            "position": [
+                816,
+                160
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "modelName": "models/gemini-3.1-flash-lite",
+                "options": {
+                    "maxOutputTokens": 4096,
+                    "temperature": 0.4
+                }
+            },
+            "id": "92426e2b-2bd5-4a88-bb18-a956e815ed25",
+            "name": "Gemini Flash Lite",
+            "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+            "typeVersion": 1.1,
+            "position": [
+                800,
+                544
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "const raw = $input.first().json;\nlet text = raw.text ?? raw.output ?? raw.response ?? '';\nif (typeof text === 'object') text = JSON.stringify(text);\ntext = String(text).trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');\nlet parsed;\ntry { parsed = JSON.parse(text); } catch (e) { throw new Error('Gemini returned unparseable JSON: ' + text.slice(0, 300)); }\nif (parsed.output && !parsed.winner) parsed = parsed.output;\nif (parsed.winner !== 'A' && parsed.winner !== 'B') throw new Error('Model output missing winner A/B');\nreturn [{ json: { winner: parsed.winner, ctr_estimate_a: Number(parsed.ctr_estimate_a) || null, ctr_estimate_b: Number(parsed.ctr_estimate_b) || null, persona_votes: parsed.persona_votes || [], reasoning: parsed.reasoning || '', improvements: parsed.improvements || [] } }];"
+            },
+            "id": "a81170db-ce47-4c7f-a78c-0de02c90bdd1",
+            "name": "Parse Gemini Response",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                1104,
+                304
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/thumbnail_tests?id=eq.{{ $(\"Normalize Input\").item.json.testId }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Prefer",
+                            "value": "return=representation"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"done\", \"result\": $json } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "6afddc28-710c-43e7-8c8e-f9b4b8298ca0",
+            "name": "Update Test Row",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                1328,
+                304
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/agent_runs?id=eq.{{ $(\"Normalize Input\").item.json.runId }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"succeeded\", \"finished_at\": $now.toISO() } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "c4701cd8-64ee-4858-8a7a-d97e9713836a",
+            "name": "Mark Run Succeeded",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                1552,
+                304
+            ]
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/thumbnail_tests?id=eq.{{ $(\"Normalize Input\").item.json.testId }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"failed\" } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "fa09f900-c1d0-42dc-8a2f-7a25f4348324",
+            "name": "Fail Test Row",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                1328,
+                640
+            ]
+        },
+        {
+            "parameters": {
+                "content": "## WF06 Thumbnail A/B Lab\nGemini vision compares both Storage-hosted variants as 5 audience personas, estimates CTR, writes winner + improvements to thumbnail_tests.\n\n### Credentials still to attach\n1. Webhook: **CreatorLens Webhook Secret** (Header Auth, `X-N8N-Secret`)\n(Supabase + Gemini already wired)",
+                "height": 376,
+                "width": 520,
+                "color": 4
+            },
+            "id": "5f8fc357-2472-47ab-8177-257138501fd8",
+            "name": "Sticky Note 8507c5c2",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                -80,
+                528
+            ]
+        }
+    ],
+    "meta": {
+        "aiBuilderAssisted": true,
+        "builderVariant": "mcp"
+    }
+}

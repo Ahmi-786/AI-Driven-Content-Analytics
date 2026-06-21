@@ -1,0 +1,420 @@
+{
+    "id": "KaLvWIfM7mjW6aj2",
+    "name": "CreatorLens - WF04 Forecast Agent",
+    "description": "Feature 3 - AI Engagement Forecasting. Computes channel baselines via SQL RPC, adds latest niche trends, Gemini forecasts view range/engagement/confidence with grounded reasoning into forecasts table.",
+    "settings": {
+        "executionOrder": "v1",
+        "availableInMCP": true
+    },
+    "connections": {
+        "Forecast Webhook": {
+            "main": [
+                [
+                    {
+                        "node": "Normalize Input",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Normalize Input": {
+            "main": [
+                [
+                    {
+                        "node": "Mark Run Running",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Mark Run Running": {
+            "main": [
+                [
+                    {
+                        "node": "Get Channel Baselines",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Get Channel Baselines": {
+            "main": [
+                [
+                    {
+                        "node": "Get Latest Trends",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Get Latest Trends": {
+            "main": [
+                [
+                    {
+                        "node": "Build Forecast Prompt",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Build Forecast Prompt": {
+            "main": [
+                [
+                    {
+                        "node": "Gemini Forecast",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Gemini Forecast": {
+            "main": [
+                [
+                    {
+                        "node": "Parse Gemini Response",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Gemini Flash Lite": {
+            "ai_languageModel": [
+                [
+                    {
+                        "node": "Gemini Forecast",
+                        "type": "ai_languageModel",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Parse Gemini Response": {
+            "main": [
+                [
+                    {
+                        "node": "Save Forecast",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Save Forecast": {
+            "main": [
+                [
+                    {
+                        "node": "Mark Run Succeeded",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "nodes": [
+        {
+            "id": "2817de2a-2a02-400d-9af4-73001502a2f0",
+            "name": "Forecast Webhook",
+            "type": "n8n-nodes-base.webhook",
+            "typeVersion": 2.1,
+            "position": [
+                0,
+                300
+            ],
+            "parameters": {
+                "httpMethod": "POST",
+                "path": "forecast-agent",
+                "authentication": "headerAuth",
+                "responseMode": "onReceived"
+            },
+            "webhookId": "cb051984-6f9d-4d41-b6d0-5e509668d91b"
+        },
+        {
+            "id": "dea0ee4a-e922-4f75-bdfe-a077634582d6",
+            "name": "Normalize Input",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                220,
+                300
+            ],
+            "parameters": {
+                "mode": "raw",
+                "jsonOutput": "={{ { \"runId\": $json.body?.runId ?? $json.runId, \"channelId\": $json.body?.channelId ?? $json.channelId, \"topic\": $json.body?.topic ?? $json.topic, \"proposedTitle\": $json.body?.proposedTitle ?? $json.proposedTitle ?? null } }}"
+            }
+        },
+        {
+            "id": "bd1e12be-3b81-4fce-9f71-a2f8bc6f4dae",
+            "name": "Mark Run Running",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                440,
+                300
+            ],
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/agent_runs?id=eq.{{ $json.runId }}",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpCustomAuth",
+                "sendHeaders": true,
+                "specifyHeaders": "keypair",
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Prefer",
+                            "value": "return=representation"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "contentType": "json",
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"running\" } }}"
+            }
+        },
+        {
+            "id": "aed858cc-d82b-4870-8f1e-029d194e47fa",
+            "name": "Get Channel Baselines",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                660,
+                300
+            ],
+            "parameters": {
+                "method": "POST",
+                "url": "https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/rpc/get_channel_baselines",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpCustomAuth",
+                "sendBody": true,
+                "contentType": "json",
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"p_channel_id\": $(\"Normalize Input\").item.json.channelId } }}"
+            },
+            "onError": "continueErrorOutput"
+        },
+        {
+            "id": "44285b99-bc40-4029-8101-be5465975f18",
+            "name": "Mark Run Failed",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                1300,
+                640
+            ],
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/agent_runs?id=eq.{{ $(\"Normalize Input\").item.json.runId }}",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpCustomAuth",
+                "sendBody": true,
+                "contentType": "json",
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"failed\", \"finished_at\": $now.toISO(), \"error\": ($json.error?.message ?? $json.error ?? \"Forecast agent failed\").toString().slice(0, 500) } }}"
+            }
+        },
+        {
+            "id": "14dbcdea-c9c8-4f0b-8a12-ac71c8dac6e0",
+            "name": "Get Latest Trends",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                880,
+                300
+            ],
+            "parameters": {
+                "method": "GET",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/keyword_trends?channel_id=eq.{{ $(\"Normalize Input\").item.json.channelId }}&order=created_at.desc&limit=1&select=niche,result,created_at",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpCustomAuth"
+            },
+            "alwaysOutputData": true
+        },
+        {
+            "id": "571b753a-d3ff-4247-8bb6-b112b46d9dfd",
+            "name": "Build Forecast Prompt",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                1100,
+                300
+            ],
+            "parameters": {
+                "mode": "runOnceForAllItems",
+                "language": "javaScript",
+                "jsCode": "const baselines = $('Get Channel Baselines').first().json;\nconst inp = $('Normalize Input').first().json;\nlet trends = null;\ntry {\n  const t = $('Get Latest Trends').first();\n  if (t && t.json && t.json.result) trends = { niche: t.json.niche, captured_at: t.json.created_at, keywords: (t.json.result.keywords || []).slice(0, 8), insights: t.json.result.insights || '' };\n} catch (e) { trends = null; }\nif (!baselines || !baselines.video_sample_size) throw new Error('Channel has no synced video data - run a channel sync first');\nconst prompt = `You are a careful YouTube performance forecaster. Forecast how a planned video will perform for this channel.\\n\\nPLANNED VIDEO\\nTopic: ${inp.topic}\\nProposed title: ${inp.proposedTitle || '(none yet)'}\\n\\nCHANNEL BASELINES (computed from real data)\\n${JSON.stringify(baselines)}\\n\\nNICHE TRENDS (may be null)\\n${JSON.stringify(trends)}\\n\\nRules: ground your range in the channel baselines (median/p25/p75 views). Wide subscriber-relative claims are not allowed. Be honest about uncertainty - this channel only has ${baselines.video_sample_size} videos of history.\\n\\nReturn ONLY valid JSON (no markdown fences):\\n{\"predicted_views_low\":<number>,\"predicted_views_high\":<number>,\"predicted_engagement_rate\":<number 0-1>,\"confidence\":\"low|medium|high\",\"score_0_100\":<number>,\"reasoning\":\"4-6 sentences referencing the baselines\",\"comparables\":[{\"title\":\"existing video title from data\",\"views\":<number>}],\"risks\":[\"...\"],\"recommendations\":[\"...\"]}`;\nreturn [{ json: { prompt } }];"
+            },
+            "onError": "continueErrorOutput"
+        },
+        {
+            "id": "644e064a-d341-432d-97f1-dbc4ec30b8d1",
+            "name": "Gemini Forecast",
+            "type": "@n8n/n8n-nodes-langchain.chainLlm",
+            "typeVersion": 1.9,
+            "position": [
+                1320,
+                300
+            ],
+            "parameters": {
+                "promptType": "define",
+                "text": "={{ $json.prompt }}",
+                "messages": {
+                    "messageValues": [
+                        {
+                            "type": "SystemMessagePromptTemplate",
+                            "message": "You are a data-grounded YouTube forecaster. You always respond with raw JSON only - no markdown fences, no extra text."
+                        }
+                    ]
+                }
+            },
+            "onError": "continueErrorOutput"
+        },
+        {
+            "id": "ea55e80c-81e8-4161-ab60-93d78db2cb24",
+            "name": "Gemini Flash Lite",
+            "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+            "typeVersion": 1.1,
+            "position": [
+                1280,
+                520
+            ],
+            "parameters": {
+                "modelName": "models/gemini-3.1-flash-lite",
+                "options": {
+                    "temperature": 0.3,
+                    "maxOutputTokens": 4096
+                }
+            }
+        },
+        {
+            "id": "7e8298ac-02ee-4bf7-ad4a-84312cc9e7b4",
+            "name": "Parse Gemini Response",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                1540,
+                300
+            ],
+            "parameters": {
+                "mode": "runOnceForAllItems",
+                "language": "javaScript",
+                "jsCode": "const raw = $input.first().json;\nlet text = raw.text ?? raw.output ?? raw.response ?? '';\nif (typeof text === 'object') text = JSON.stringify(text);\ntext = String(text).trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');\nlet parsed;\ntry { parsed = JSON.parse(text); } catch (e) { throw new Error('Gemini returned unparseable JSON: ' + text.slice(0, 300)); }\nif (parsed.output && parsed.predicted_views_low === undefined) parsed = parsed.output;\nif (parsed.predicted_views_low === undefined || parsed.predicted_views_high === undefined) throw new Error('Model output missing predicted view range');\nreturn [{ json: parsed }];"
+            },
+            "onError": "continueErrorOutput"
+        },
+        {
+            "id": "f16a76c5-fe09-47f9-9d22-121c6aa72353",
+            "name": "Save Forecast",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                1760,
+                300
+            ],
+            "parameters": {
+                "method": "POST",
+                "url": "https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/forecasts",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpCustomAuth",
+                "sendHeaders": true,
+                "specifyHeaders": "keypair",
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Prefer",
+                            "value": "return=representation"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "contentType": "json",
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"channel_id\": $(\"Normalize Input\").item.json.channelId, \"topic\": $(\"Normalize Input\").item.json.topic, \"proposed_title\": $(\"Normalize Input\").item.json.proposedTitle, \"result\": $json } }}"
+            },
+            "onError": "continueErrorOutput"
+        },
+        {
+            "id": "913ca466-e80e-4f06-89a9-895b24bcafcb",
+            "name": "Mark Run Succeeded",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                1980,
+                300
+            ],
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/agent_runs?id=eq.{{ $(\"Normalize Input\").item.json.runId }}",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpCustomAuth",
+                "sendBody": true,
+                "contentType": "json",
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"succeeded\", \"finished_at\": $now.toISO() } }}"
+            }
+        },
+        {
+            "id": "c756e7d1-1a29-46d5-8501-5bc029ed0250",
+            "name": "Sticky Note d215bb3a",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                -50,
+                250
+            ],
+            "parameters": {
+                "content": "## WF04 Forecast Agent\nLLM forecast grounded in SQL-computed channel baselines (get_channel_baselines RPC) + latest keyword trends. Ranges, not promises.\n\n### Credentials still to attach\n1. Webhook: **CreatorLens Webhook Secret** (Header Auth, `X-N8N-Secret`)\n(Supabase + Gemini already wired)",
+                "color": 4,
+                "width": 520,
+                "height": 200
+            }
+        }
+    ],
+    "meta": {
+        "aiBuilderAssisted": true,
+        "builderVariant": "mcp"
+    }
+}

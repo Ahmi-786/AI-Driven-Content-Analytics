@@ -1,0 +1,232 @@
+@import "tailwindcss";
+
+/* ─── Signal design system ─────────────────────────────────────────────
+   Dark-first studio console. A creator's mixing desk crossed with a
+   markets terminal. Tokens only — never hardcode colors in JSX.
+*/
+:root {
+  --canvas: #0b0c10;
+  --surface: #13151b;
+  --raised: #1a1d24;
+  --raised-2: #21242d;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --ink: #f4f2ec;
+  --muted: #9ba0ae;
+  --faint: #6b7080;
+
+  --accent: #ffb224;
+  --accent-ink: #1a1200;
+  --accent-soft: rgba(255, 178, 36, 0.12);
+  --accent-glow: rgba(255, 178, 36, 0.35);
+
+  --positive: #4ade80;
+  --negative: #f87171;
+  --neutral: #94a3b8;
+
+  --chart-1: #ffb224;
+  --chart-2: #22d3ee;
+  --chart-3: #a78bfa;
+  --chart-4: #fb7185;
+  --chart-5: #a3e635;
+
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.36);
+  --shadow-pop: 0 2px 6px rgba(0, 0, 0, 0.5), 0 18px 48px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="light"] {
+  --canvas: #f3f1ea;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --raised-2: #faf8f3;
+  --line: rgba(16, 18, 24, 0.1);
+  --line-strong: rgba(16, 18, 24, 0.18);
+  --ink: #16181d;
+  --muted: #5d6370;
+  --faint: #8a8f9c;
+
+  --accent: #d97a00;
+  --accent-ink: #fff8ec;
+  --accent-soft: rgba(217, 122, 0, 0.12);
+  --accent-glow: rgba(217, 122, 0, 0.28);
+
+  --positive: #16a34a;
+  --negative: #dc2626;
+  --neutral: #64748b;
+
+  --shadow-soft: 0 1px 2px rgba(16, 18, 24, 0.06), 0 10px 30px rgba(16, 18, 24, 0.08);
+  --shadow-pop: 0 2px 8px rgba(16, 18, 24, 0.08), 0 20px 50px rgba(16, 18, 24, 0.14);
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-raised-2: var(--raised-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-neutral: var(--neutral);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --font-display: var(--font-space-grotesk);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-jetbrains-mono);
+
+  --animate-shimmer: shimmer 1.4s linear infinite;
+}
+
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  /* Atmospheric depth: a faint amber signal-bloom from the top, over the canvas */
+  background-image:
+    radial-gradient(900px 420px at 78% -8%, var(--accent-soft), transparent 60%),
+    radial-gradient(700px 380px at 8% 0%, rgba(34, 211, 238, 0.06), transparent 55%);
+  background-attachment: fixed;
+}
+
+/* Metrics are always tabular mono — the heroes of the console */
+.num {
+  font-family: var(--font-jetbrains-mono), monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.font-display {
+  font-family: var(--font-space-grotesk), system-ui, sans-serif;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* ─── Custom scrollbar ─────────────────────────────────────────── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--faint);
+  background-clip: content-box;
+}
+
+/* ─── Reusable surface utilities ───────────────────────────────── */
+@layer utilities {
+  /* Hairline grid backdrop — the "engineering paper" of the console */
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, var(--line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+  .bg-grid-fade {
+    -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 100%);
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 100%);
+  }
+  /* Fine grain texture overlay for richness */
+  .grain {
+    position: relative;
+  }
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+  .ring-accent {
+    box-shadow: 0 0 0 1px var(--accent), 0 0 24px -6px var(--accent-glow);
+  }
+}
+
+/* ─── Motion ───────────────────────────────────────────────────── */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 var(--accent-glow); }
+  70% { box-shadow: 0 0 0 6px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.animate-rise {
+  animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-fade {
+  animation: fade 0.6s ease both;
+}
+.animate-pulse-ring {
+  animation: pulse-ring 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+.animate-spin-slow {
+  animation: spin 0.8s linear infinite;
+}
+
+/* Staggered reveal helper — set --i on children */
+.stagger > * {
+  animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+/* Skeleton shimmer block */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--raised) 25%,
+    var(--raised-2) 37%,
+    var(--raised) 63%
+  );
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  .animate-rise,
+  .animate-fade,
+  .animate-pulse-ring,
+  .stagger > * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

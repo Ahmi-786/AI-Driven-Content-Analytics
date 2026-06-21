@@ -1,0 +1,393 @@
+{
+    "id": "04SrVkYH28Ss7mZo",
+    "name": "CreatorLens - WF07 Benchmark Agent",
+    "description": "Feature 7 - Competitor Benchmarking. Pulls own vs competitor baselines from DB via get_benchmark_data RPC, Gemini produces stat comparison, content gaps and action items into benchmarks table.",
+    "settings": {
+        "executionOrder": "v1",
+        "availableInMCP": true,
+        "binaryMode": "separate"
+    },
+    "connections": {
+        "Benchmark Webhook": {
+            "main": [
+                [
+                    {
+                        "node": "Normalize Input",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Normalize Input": {
+            "main": [
+                [
+                    {
+                        "node": "Mark Run Running",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Mark Run Running": {
+            "main": [
+                [
+                    {
+                        "node": "Get Benchmark Data",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Get Benchmark Data": {
+            "main": [
+                [
+                    {
+                        "node": "Build Benchmark Prompt",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Build Benchmark Prompt": {
+            "main": [
+                [
+                    {
+                        "node": "Gemini Gap Analysis",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Gemini Gap Analysis": {
+            "main": [
+                [
+                    {
+                        "node": "Parse Gemini Response",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Gemini Flash Lite": {
+            "ai_languageModel": [
+                [
+                    {
+                        "node": "Gemini Gap Analysis",
+                        "type": "ai_languageModel",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Parse Gemini Response": {
+            "main": [
+                [
+                    {
+                        "node": "Save Benchmark",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Save Benchmark": {
+            "main": [
+                [
+                    {
+                        "node": "Mark Run Succeeded",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "nodes": [
+        {
+            "parameters": {
+                "httpMethod": "POST",
+                "path": "benchmark-agent",
+                "authentication": "headerAuth",
+                "options": {}
+            },
+            "id": "baf806e3-7fa0-4aad-a053-243b18c23a96",
+            "name": "Benchmark Webhook",
+            "type": "n8n-nodes-base.webhook",
+            "typeVersion": 2.1,
+            "position": [
+                0,
+                304
+            ],
+            "webhookId": "ee8d2ee1-aaf2-479f-ba97-7dbbb8858ebd"
+        },
+        {
+            "parameters": {
+                "mode": "raw",
+                "jsonOutput": "={{ { \"runId\": $json.body?.runId ?? $json.runId, \"channelId\": $json.body?.channelId ?? $json.channelId, \"competitorChannelId\": $json.body?.competitorChannelId ?? $json.competitorChannelId } }}",
+                "options": {}
+            },
+            "id": "5c5dc148-d792-4190-ad32-18923cc3eeaa",
+            "name": "Normalize Input",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                224,
+                304
+            ]
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/agent_runs?id=eq.{{ $json.runId }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Prefer",
+                            "value": "return=representation"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"running\" } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "7c974dca-f0d0-4a87-bed2-c8ba1a50d37f",
+            "name": "Mark Run Running",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                448,
+                304
+            ]
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/rpc/get_benchmark_data",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"p_channel_id\": $(\"Normalize Input\").item.json.channelId, \"p_competitor_channel_id\": $(\"Normalize Input\").item.json.competitorChannelId } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "e7e4cd65-b2e4-43ab-9d63-f2d40f26dad9",
+            "name": "Get Benchmark Data",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                672,
+                304
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/agent_runs?id=eq.{{ $(\"Normalize Input\").item.json.runId }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"failed\", \"finished_at\": $now.toISO(), \"error\": ($json.error?.message ?? $json.error ?? \"Benchmark agent failed\").toString().slice(0, 500) } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "deacb923-dc22-4b9c-b89c-f92fd5083ed3",
+            "name": "Mark Run Failed",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                1344,
+                672
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "const data = $input.first().json;\nif (!data.own || !data.own.channel || !data.competitor || !data.competitor.channel) throw new Error('Benchmark data incomplete - sync both channels first');\nconst prompt = `You are a YouTube competitive strategist. Compare MY channel against a COMPETITOR using the data below (both computed from real synced data).\\n\\nMY CHANNEL\\n${JSON.stringify(data.own)}\\n\\nCOMPETITOR\\n${JSON.stringify(data.competitor)}\\n\\nReturn ONLY valid JSON (no markdown fences):\\n{\"stat_comparison\":{\"subscribers\":{\"own\":<n>,\"competitor\":<n>},\"median_views\":{\"own\":<n>,\"competitor\":<n>},\"engagement_rate\":{\"own\":<n>,\"competitor\":<n>},\"upload_cadence_days\":{\"own\":<n>,\"competitor\":<n>}},\"content_gaps\":[\"topics/formats the competitor covers that I do not, inferred from titles\"],\"upload_pattern_insights\":\"2-3 sentences comparing posting patterns\",\"what_they_do_better\":[\"specific observed advantages\"],\"action_items\":[\"5 concrete prioritized actions for my channel\"]}`;\nreturn [{ json: { prompt } }];"
+            },
+            "id": "c718947b-fd13-4ba9-995b-da0e38bfe1a6",
+            "name": "Build Benchmark Prompt",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                880,
+                304
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "promptType": "define",
+                "text": "={{ $json.prompt }}",
+                "messages": {
+                    "messageValues": [
+                        {
+                            "message": "You are a YouTube competitive strategist. You always respond with raw JSON only - no markdown fences, no extra text."
+                        }
+                    ]
+                },
+                "batching": {}
+            },
+            "id": "6b721f5b-7e61-4067-98d8-ce653e4e5acd",
+            "name": "Gemini Gap Analysis",
+            "type": "@n8n/n8n-nodes-langchain.chainLlm",
+            "typeVersion": 1.9,
+            "position": [
+                1008,
+                96
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "modelName": "models/gemini-3.1-flash-lite",
+                "options": {
+                    "maxOutputTokens": 4096,
+                    "temperature": 0.4
+                }
+            },
+            "id": "77dbc3f8-1ff5-46a3-ad80-378524c3f8f4",
+            "name": "Gemini Flash Lite",
+            "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+            "typeVersion": 1.1,
+            "position": [
+                1072,
+                528
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "const raw = $input.first().json;\nlet text = raw.text ?? raw.output ?? raw.response ?? '';\nif (typeof text === 'object') text = JSON.stringify(text);\ntext = String(text).trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');\nlet parsed;\ntry { parsed = JSON.parse(text); } catch (e) { throw new Error('Gemini returned unparseable JSON: ' + text.slice(0, 300)); }\nif (parsed.output && !parsed.stat_comparison) parsed = parsed.output;\nif (!parsed.stat_comparison) throw new Error('Model output missing stat_comparison');\nreturn [{ json: { stat_comparison: parsed.stat_comparison, content_gaps: parsed.content_gaps || [], upload_pattern_insights: parsed.upload_pattern_insights || '', what_they_do_better: parsed.what_they_do_better || [], action_items: parsed.action_items || [] } }];"
+            },
+            "id": "d73e790a-e1ce-41ac-84da-b5de940c110f",
+            "name": "Parse Gemini Response",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                1328,
+                304
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/benchmarks",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Prefer",
+                            "value": "return=representation"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"channel_id\": $(\"Normalize Input\").item.json.channelId, \"competitor_channel_id\": $(\"Normalize Input\").item.json.competitorChannelId, \"result\": $json } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "e803abb0-a550-4e6d-90bd-03f7fd4215bc",
+            "name": "Save Benchmark",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                1552,
+                304
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/agent_runs?id=eq.{{ $(\"Normalize Input\").item.json.runId }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"succeeded\", \"finished_at\": $now.toISO() } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "f822e70e-5e5c-4754-8d3b-f7b860ed4b93",
+            "name": "Mark Run Succeeded",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                1760,
+                304
+            ]
+        },
+        {
+            "parameters": {
+                "content": "## WF07 Benchmark Agent\nOwn vs competitor baselines via get_benchmark_data RPC (competitor must be synced by WF01 first) -> Gemini gap analysis -> benchmarks table.\n\n### Credentials still to attach\n1. Webhook: **CreatorLens Webhook Secret** (Header Auth, `X-N8N-Secret`)\n(Supabase + Gemini already wired)",
+                "height": 312,
+                "width": 520,
+                "color": 4
+            },
+            "id": "a3da69a9-b8ef-4d39-a992-9d157832fd71",
+            "name": "Sticky Note 00da96ef",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                -48,
+                544
+            ]
+        }
+    ],
+    "meta": {
+        "aiBuilderAssisted": true,
+        "builderVariant": "mcp"
+    }
+}

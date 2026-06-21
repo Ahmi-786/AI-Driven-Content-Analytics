@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.local
+.env*.local
+*.log
+.DS_Store
+_*.png
+# contains the n8n MCP bearer token — never commit
+.mcp.json

@@ -1,0 +1,809 @@
+{
+    "id": "YZiq0eIjeC51bA6Y",
+    "name": "CreatorLens - WF08 Report Agent",
+    "description": "Feature 1 - Automated Performance Reports. Webhook (on-demand) + weekly Monday schedule: KPIs and deltas via get_report_kpis RPC, Gemini writes narrative report into reports table, emails it via Gmail.",
+    "settings": {
+        "executionOrder": "v1",
+        "availableInMCP": true,
+        "binaryMode": "separate"
+    },
+    "connections": {
+        "Report Webhook": {
+            "main": [
+                [
+                    {
+                        "node": "Webhook Report Item",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Webhook Report Item": {
+            "main": [
+                [
+                    {
+                        "node": "Mark Run Running",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Mark Run Running": {
+            "main": [
+                [
+                    {
+                        "node": "Webhook Target Item",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Webhook Target Item": {
+            "main": [
+                [
+                    {
+                        "node": "Loop Targets",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Has Run ID?": {
+            "main": [
+                [
+                    {
+                        "node": "Mark Run Succeeded",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Get Report KPIs": {
+            "main": [
+                [
+                    {
+                        "node": "Build Report Prompt",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Report Failed Guard",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Build Report Prompt": {
+            "main": [
+                [
+                    {
+                        "node": "Gemini Write Report",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Report Failed Guard",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Gemini Write Report": {
+            "main": [
+                [
+                    {
+                        "node": "Parse Report",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Report Failed Guard",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Gemini Flash Lite": {
+            "ai_languageModel": [
+                [
+                    {
+                        "node": "Gemini Write Report",
+                        "type": "ai_languageModel",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Parse Report": {
+            "main": [
+                [
+                    {
+                        "node": "Save Report",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Report Failed Guard",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Save Report": {
+            "main": [
+                [
+                    {
+                        "node": "Has Email?",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Report Failed Guard",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Has Email?": {
+            "main": [
+                [
+                    {
+                        "node": "Send Report Email",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Stamp Report Done",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Send Report Email": {
+            "main": [
+                [
+                    {
+                        "node": "Stamp Emailed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Report Failed Guard",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Stamp Emailed": {
+            "main": [
+                [
+                    {
+                        "node": "Stamp Report Done",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Report Failed Guard",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Stamp Report Done": {
+            "main": [
+                [
+                    {
+                        "node": "Loop Targets",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Report Failed Guard": {
+            "main": [
+                [
+                    {
+                        "node": "Mark Run Failed",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Loop Targets",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Loop Targets": {
+            "main": [
+                [
+                    {
+                        "node": "Has Run ID?",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Get Report KPIs",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Weekly Monday 9AM": {
+            "main": [
+                [
+                    {
+                        "node": "Get Report Targets",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Get Report Targets": {
+            "main": [
+                [
+                    {
+                        "node": "Split Targets",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Split Targets": {
+            "main": [
+                [
+                    {
+                        "node": "Scheduled Report Item",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Scheduled Report Item": {
+            "main": [
+                [
+                    {
+                        "node": "Loop Targets",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "nodes": [
+        {
+            "parameters": {
+                "httpMethod": "POST",
+                "path": "report-agent",
+                "authentication": "headerAuth",
+                "options": {}
+            },
+            "id": "45c5b8ca-7981-41fa-9d47-95aa9a6bc84b",
+            "name": "Report Webhook",
+            "type": "n8n-nodes-base.webhook",
+            "typeVersion": 2.1,
+            "position": [
+                0,
+                112
+            ],
+            "webhookId": "ee806081-ebc0-4d10-8668-1fe6579af8a2"
+        },
+        {
+            "parameters": {
+                "jsCode": "const j = $input.first().json;\nconst b = j.body ?? j;\nif (!b.runId || !b.channelId) throw new Error('runId and channelId are required');\nconst end = b.periodEnd ?? new Date().toISOString().slice(0, 10);\nconst start = b.periodStart ?? new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);\nreturn [{ json: { runId: b.runId, channelId: b.channelId, periodStart: start, periodEnd: end, email: b.email ?? null } }];"
+            },
+            "id": "b3597494-7800-4694-a4c6-904303f64612",
+            "name": "Webhook Report Item",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                224,
+                112
+            ]
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/agent_runs?id=eq.{{ $json.runId }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"running\" } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "7b08dfc5-d523-44da-813b-72c1357088d8",
+            "name": "Mark Run Running",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                448,
+                112
+            ]
+        },
+        {
+            "parameters": {
+                "mode": "raw",
+                "jsonOutput": "={{ $(\"Webhook Report Item\").item.json }}",
+                "options": {}
+            },
+            "id": "44bfee62-75ba-4981-856f-81a251e277f6",
+            "name": "Webhook Target Item",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                672,
+                112
+            ]
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "options": {
+                        "caseSensitive": true,
+                        "leftValue": "",
+                        "typeValidation": "loose",
+                        "version": 2
+                    },
+                    "conditions": [
+                        {
+                            "leftValue": "={{ $json.runId }}",
+                            "operator": {
+                                "type": "string",
+                                "operation": "notEmpty"
+                            },
+                            "rightValue": ""
+                        }
+                    ],
+                    "combinator": "and"
+                },
+                "looseTypeValidation": true,
+                "options": {}
+            },
+            "id": "5edbf9f3-e4c1-4c4a-be8c-2e2315f2c907",
+            "name": "Has Run ID?",
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 2.3,
+            "position": [
+                1184,
+                608
+            ]
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/agent_runs?id=eq.{{ $json.runId }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"succeeded\", \"finished_at\": $now.toISO() } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "cc1c0dd5-83bd-4f80-bbfc-c1d25acd25e5",
+            "name": "Mark Run Succeeded",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                1408,
+                608
+            ]
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/rpc/get_report_kpis",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"p_channel_id\": $(\"Loop Targets\").first().json.channelId, \"p_start\": $(\"Loop Targets\").first().json.periodStart, \"p_end\": $(\"Loop Targets\").first().json.periodEnd } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "6d9e982a-a142-455c-b076-39db5edd2217",
+            "name": "Get Report KPIs",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                1184,
+                272
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "jsCode": "const k = $input.first().json;\nconst t = $('Loop Targets').first().json;\nif (!k.channel) throw new Error('No KPI data for channel - run a channel sync first');\nconst prompt = `You are a YouTube analytics writer creating a periodic performance report.\\n\\nCHANNEL: ${(k.channel && k.channel.title) || 'Unknown'} (niche: ${(k.channel && k.channel.niche) || 'n/a'})\\nPERIOD: ${t.periodStart} to ${t.periodEnd}\\n\\nDATA (current vs previous period, computed from real metric snapshots; sentiment counts are analyzed comments)\\n${JSON.stringify(k)}\\n\\nWrite an honest report. If numbers are small or flat, say so constructively.\\n\\nReturn ONLY valid JSON (no markdown fences):\\n{\"headline_kpis\":{\"views_gained\":<n>,\"likes_gained\":<n>,\"comments_gained\":<n>,\"videos_published\":<n>,\"views_delta_pct\":<number or null>},\"wins\":[\"2-4 specific wins\"],\"losses\":[\"1-3 specific concerns\"],\"video_highlights\":[{\"title\":\"...\",\"note\":\"why it mattered\"}],\"sentiment_shift\":\"1-2 sentences on audience mood change\",\"recommendations\":[\"3-5 concrete actions for next period\"],\"narrative\":\"5-8 sentence plain-English summary\"}`;\nreturn [{ json: { prompt } }];"
+            },
+            "id": "29945e41-97bf-4c5e-8ec2-52e256e9b0cf",
+            "name": "Build Report Prompt",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                1408,
+                272
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "promptType": "define",
+                "text": "={{ $json.prompt }}",
+                "messages": {
+                    "messageValues": [
+                        {
+                            "message": "You are a YouTube analytics report writer. You always respond with raw JSON only - no markdown fences, no extra text."
+                        }
+                    ]
+                },
+                "batching": {}
+            },
+            "id": "358d04e6-aea1-4f7c-94bf-39e02ecdfa7c",
+            "name": "Gemini Write Report",
+            "type": "@n8n/n8n-nodes-langchain.chainLlm",
+            "typeVersion": 1.9,
+            "position": [
+                1632,
+                272
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "modelName": "models/gemini-3.1-flash-lite",
+                "options": {
+                    "maxOutputTokens": 4096,
+                    "temperature": 0.5
+                }
+            },
+            "id": "c4a82544-259e-47cd-bc0f-651b6038a6ae",
+            "name": "Gemini Flash Lite",
+            "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+            "typeVersion": 1.1,
+            "position": [
+                1584,
+                480
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "const raw = $input.first().json;\nlet text = raw.text ?? raw.output ?? raw.response ?? '';\nif (typeof text === 'object') text = JSON.stringify(text);\ntext = String(text).trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');\nlet parsed;\ntry { parsed = JSON.parse(text); } catch (e) { throw new Error('Gemini returned unparseable JSON: ' + text.slice(0, 300)); }\nif (parsed.output && !parsed.narrative) parsed = parsed.output;\nif (!parsed.narrative || !parsed.headline_kpis) throw new Error('Model output missing narrative or headline_kpis');\nconst t = $('Loop Targets').first().json;\nconst k = $('Get Report KPIs').first().json;\nconst title = (k.channel && k.channel.title) || 'Your channel';\nconst kp = parsed.headline_kpis;\nconst li = a => (a || []).map(x => `<li style=\"margin-bottom:6px\">${String(x)}</li>`).join('');\nconst cell = (label, val) => `<td style=\"padding:12px;text-align:center;background:#13151B;border-radius:8px\"><div style=\"font-size:22px;font-weight:bold;color:#FFB224\">${val ?? '-'}</div><div style=\"font-size:11px;color:#9BA0AE;text-transform:uppercase\">${label}</div></td>`;\nconst emailSubject = `CreatorLens report - ${title} (${t.periodStart} to ${t.periodEnd})`;\nconst emailHtml = `<div style=\"font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:0 auto;background:#0B0C10;color:#F4F2EC;padding:24px;border-radius:12px\">` +\n  `<h2 style=\"margin:0 0 4px;color:#FFB224\">CreatorLens</h2>` +\n  `<p style=\"margin:0 0 16px;color:#9BA0AE\">${title} &middot; ${t.periodStart} to ${t.periodEnd}</p>` +\n  `<table style=\"width:100%;border-collapse:separate;border-spacing:6px\"><tr>${cell('Views', kp.views_gained)}${cell('Likes', kp.likes_gained)}${cell('Comments', kp.comments_gained)}${cell('Uploads', kp.videos_published)}</tr></table>` +\n  `<p style=\"line-height:1.6;margin:16px 0\">${parsed.narrative}</p>` +\n  `<h3 style=\"color:#4ADE80;margin:16px 0 8px\">Wins</h3><ul style=\"margin:0;padding-left:20px\">${li(parsed.wins)}</ul>` +\n  `<h3 style=\"color:#F87171;margin:16px 0 8px\">Watch-outs</h3><ul style=\"margin:0;padding-left:20px\">${li(parsed.losses)}</ul>` +\n  `<h3 style=\"color:#22D3EE;margin:16px 0 8px\">Recommendations</h3><ul style=\"margin:0;padding-left:20px\">${li(parsed.recommendations)}</ul>` +\n  `<p style=\"margin-top:20px;font-size:12px;color:#9BA0AE\">Sentiment: ${parsed.sentiment_shift || 'n/a'}</p></div>`;\nreturn [{ json: { result: parsed, emailSubject, emailHtml } }];"
+            },
+            "id": "7c66c10d-f14a-4070-90ca-96d79a00fd70",
+            "name": "Parse Report",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                1840,
+                272
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/reports",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Prefer",
+                            "value": "return=representation"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"channel_id\": $(\"Loop Targets\").first().json.channelId, \"period_start\": $(\"Loop Targets\").first().json.periodStart, \"period_end\": $(\"Loop Targets\").first().json.periodEnd, \"result\": $json.result } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "e1a14e05-c44e-42ed-9794-5c18467e7c8c",
+            "name": "Save Report",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                2064,
+                272
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "options": {
+                        "caseSensitive": true,
+                        "leftValue": "",
+                        "typeValidation": "loose",
+                        "version": 2
+                    },
+                    "conditions": [
+                        {
+                            "leftValue": "={{ $(\"Loop Targets\").first().json.email }}",
+                            "operator": {
+                                "type": "string",
+                                "operation": "notEmpty"
+                            },
+                            "rightValue": ""
+                        }
+                    ],
+                    "combinator": "and"
+                },
+                "looseTypeValidation": true,
+                "options": {}
+            },
+            "id": "d9062e29-e0ea-4ebc-9cbe-a481f7c65c83",
+            "name": "Has Email?",
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 2.3,
+            "position": [
+                2288,
+                272
+            ]
+        },
+        {
+            "parameters": {
+                "sendTo": "={{ $(\"Loop Targets\").first().json.email }}",
+                "subject": "={{ $(\"Parse Report\").item.json.emailSubject }}",
+                "message": "={{ $(\"Parse Report\").item.json.emailHtml }}",
+                "options": {
+                    "appendAttribution": false,
+                    "senderName": "CreatorLens"
+                },
+                "resource": "message",
+                "operation": "send"
+            },
+            "id": "340f4b9d-61a3-4a94-a755-b9f782055d83",
+            "name": "Send Report Email",
+            "type": "n8n-nodes-base.gmail",
+            "typeVersion": 2.2,
+            "position": [
+                2512,
+                160
+            ],
+            "webhookId": "3c483141-bb33-44a6-8448-56660e4a0b4d",
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/reports?id=eq.{{ $(\"Save Report\").item.json.id }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"emailed_to\": $(\"Loop Targets\").first().json.email, \"emailed_at\": $now.toISO() } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "e7338e26-fd8e-452a-ba43-6d2f79bc697e",
+            "name": "Stamp Emailed",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                2720,
+                160
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "mode": "raw",
+                "jsonOutput": "={{ { \"runId\": $(\"Loop Targets\").first().json.runId ?? null, \"channelId\": $(\"Loop Targets\").first().json.channelId } }}",
+                "options": {}
+            },
+            "id": "480a0792-5fcd-457e-b8aa-d29568815d0d",
+            "name": "Stamp Report Done",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                2944,
+                272
+            ]
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "options": {
+                        "caseSensitive": true,
+                        "leftValue": "",
+                        "typeValidation": "loose",
+                        "version": 2
+                    },
+                    "conditions": [
+                        {
+                            "leftValue": "={{ $(\"Loop Targets\").first().json.runId }}",
+                            "operator": {
+                                "type": "string",
+                                "operation": "notEmpty"
+                            },
+                            "rightValue": ""
+                        }
+                    ],
+                    "combinator": "and"
+                },
+                "looseTypeValidation": true,
+                "options": {}
+            },
+            "id": "7933bfaf-f7dd-4220-9772-45091478cfc5",
+            "name": "Report Failed Guard",
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 2.3,
+            "position": [
+                1808,
+                704
+            ]
+        },
+        {
+            "parameters": {
+                "options": {}
+            },
+            "id": "a36ccd1f-308e-4a8c-b1d4-4c41f67a753f",
+            "name": "Loop Targets",
+            "type": "n8n-nodes-base.splitInBatches",
+            "typeVersion": 3,
+            "position": [
+                928,
+                272
+            ]
+        },
+        {
+            "parameters": {
+                "method": "PATCH",
+                "url": "=https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/agent_runs?id=eq.{{ $(\"Loop Targets\").first().json.runId }}",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ { \"status\": \"failed\", \"finished_at\": $now.toISO(), \"error\": ($json.error?.message ?? $json.error ?? \"Report agent failed\").toString().slice(0, 500) } }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "df172b29-9bac-4d83-9e87-af278f5ee14c",
+            "name": "Mark Run Failed",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                2032,
+                768
+            ]
+        },
+        {
+            "parameters": {
+                "rule": {
+                    "interval": [
+                        {
+                            "field": "weeks",
+                            "triggerAtDay": [
+                                1
+                            ],
+                            "triggerAtHour": 9
+                        }
+                    ]
+                }
+            },
+            "id": "45651d30-d9c8-4187-a3a2-8df8c01df795",
+            "name": "Weekly Monday 9AM",
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "typeVersion": 1.3,
+            "position": [
+                0,
+                432
+            ]
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://ukaxegkcrgsxeizskrot.supabase.co/rest/v1/rpc/get_report_targets",
+                "authentication": "genericCredentialType",
+                "nodeCredentialType": "supabaseApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ {} }}",
+                "options": {},
+                "genericAuthType": "httpCustomAuth"
+            },
+            "id": "924b29f1-4b2e-4a8b-9796-289476c1127c",
+            "name": "Get Report Targets",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.4,
+            "position": [
+                224,
+                432
+            ]
+        },
+        {
+            "parameters": {
+                "fieldToSplitOut": "targets",
+                "options": {}
+            },
+            "id": "572ad94d-42c2-4bb1-a03f-df1475209166",
+            "name": "Split Targets",
+            "type": "n8n-nodes-base.splitOut",
+            "typeVersion": 1,
+            "position": [
+                448,
+                432
+            ]
+        },
+        {
+            "parameters": {
+                "mode": "raw",
+                "jsonOutput": "={{ { \"runId\": null, \"channelId\": $json.targets.channel_id, \"periodStart\": $today.minus({ days: 6 }).toFormat(\"yyyy-MM-dd\"), \"periodEnd\": $today.toFormat(\"yyyy-MM-dd\"), \"email\": $json.targets.email ?? null } }}",
+                "options": {}
+            },
+            "id": "a7940e66-3585-40f0-a93f-cd62228dc970",
+            "name": "Scheduled Report Item",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                672,
+                432
+            ]
+        },
+        {
+            "parameters": {
+                "content": "## WF08 Report Agent\nWebhook (on-demand, runId-tracked) + weekly Monday 09:00 schedule. KPIs via get_report_kpis RPC -> Gemini narrative -> reports table -> Gmail.\n\nNOTE: set the workflow/instance timezone to Asia/Karachi so the schedule fires at 09:00 PKT.\n\n### Credentials still to attach\n1. Webhook: **CreatorLens Webhook Secret** (Header Auth, `X-N8N-Secret`)\n2. Send Report Email: **Gmail CreatorLens** (Gmail OAuth2)\n(Supabase + Gemini already wired)",
+                "height": 424,
+                "width": 520,
+                "color": 4
+            },
+            "id": "b1cc5e06-cc12-4831-b8f7-dcef4e886338",
+            "name": "Sticky Note 9b9dc52d",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                -128,
+                -464
+            ]
+        }
+    ],
+    "meta": {
+        "aiBuilderAssisted": true,
+        "builderVariant": "mcp"
+    }
+}
